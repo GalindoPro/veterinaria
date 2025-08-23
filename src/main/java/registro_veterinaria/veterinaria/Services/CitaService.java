@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
+
 import registro_veterinaria.veterinaria.DTOs.CitaDTO;
 import registro_veterinaria.veterinaria.Entities.Cita;
 import registro_veterinaria.veterinaria.Repositories.CitaRepository;
@@ -31,8 +32,11 @@ public class CitaService {
     }
 
     public Cita actualizar(Long id, Cita citaActualizada) {
-        Cita cita = citaRepository.findById(id).orElse(null);
-        if (cita != null) {
+        return citaRepository.findById(id).map(cita -> {
+            if (citaActualizada.getMascota() == null || citaActualizada.getCliente() == null) {
+                throw new IllegalArgumentException("Mascota y Cliente son obligatorios");
+            }
+
             cita.setFecha(citaActualizada.getFecha());
             cita.setHora(citaActualizada.getHora());
             cita.setMotivo(citaActualizada.getMotivo());
@@ -40,23 +44,37 @@ public class CitaService {
             cita.setMascota(citaActualizada.getMascota());
             cita.setCliente(citaActualizada.getCliente());
             return citaRepository.save(cita);
-        }
-        return null;
+        }).orElse(null);
     }
 
-    public void eliminar(Long id) {
-        citaRepository.deleteById(id);
+    public boolean eliminar(Long id) {
+        if (citaRepository.existsById(id)) {
+            citaRepository.deleteById(id);
+            return true;
+        }
+        return false;
     }
 
     private CitaDTO convertirADTO(Cita cita) {
         CitaDTO dto = new CitaDTO();
         dto.setId(cita.getId());
-        dto.setFecha(cita.getFecha().toString());
-        dto.setHora(cita.getHora().toString());
+        dto.setFecha(cita.getFecha() != null ? cita.getFecha().toString() : "Sin fecha");
+        dto.setHora(cita.getHora() != null ? cita.getHora().toString() : "Sin hora");
         dto.setMotivo(cita.getMotivo());
         dto.setEstado(cita.getEstado());
-        dto.setNombreMascota(cita.getMascota().getNombre());
-        dto.setNombreCliente(cita.getCliente().getNombre());
+
+        dto.setNombreMascota(
+            cita.getMascota() != null && cita.getMascota().getNombre() != null
+                ? cita.getMascota().getNombre()
+                : "Sin mascota"
+        );
+
+        dto.setNombreCliente(
+            cita.getCliente() != null && cita.getCliente().getNombre() != null
+                ? cita.getCliente().getNombre()
+                : "Sin cliente"
+        );
+
         return dto;
     }
 }
